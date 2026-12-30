@@ -181,9 +181,9 @@ fi
 section "LAB 3 — DVWA + VulnShop (Targets)"
 check_container "dvwa-db"     "" "" ""
 check_container "dvwa" \
-  "http://localhost:8888/dvwa/login.php" \
+  "http://localhost:8888/login.php" \
   "Login" \
-  "http://$THIS_IP:8888/dvwa/"
+  "http://$THIS_IP:8888/"
 check_container "vulnshop-db" "" "" ""
 check_container "vulnshop" \
   "http://localhost:4040" \
@@ -212,7 +212,7 @@ if [[ "$FAIL_COUNT" -eq 0 && "$WARN_COUNT" -eq 0 ]]; then
   echo -e "  SonarQube:  http://$THIS_IP:9000           admin / admin"
   echo -e "  ZAP API:    http://$THIS_IP:8090           key: lab-api-key-2024"
   echo -e "  Nessus:     https://$THIS_IP:8834"
-  echo -e "  DVWA:       http://$THIS_IP:8888/dvwa/     admin / password"
+  echo -e "  DVWA:       http://$THIS_IP:8888           admin / password"
   echo -e "  VulnShop:   http://$THIS_IP:4040           admin@vulnshop.local / admin123"
 elif [[ "$FAIL_COUNT" -gt 0 ]]; then
   echo -e "${YELLOW}${BOLD}Some containers need attention.${NC}"

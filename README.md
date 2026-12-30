@@ -50,7 +50,7 @@ bash healthcheck.sh
 | DVWA | Vulnerable app | http://localhost:8888 | `admin` / `password` |
 | VulnShop | Vulnerable online shop | http://localhost:4040 | `alice@example.com` / `password123` |
 
-VulnShop also has a second customer, `bob@example.com` / `password123`, and an admin, `admin@vulnshop.local` / `admin123`. Nessus needs a free [activation code](https://www.tenable.com/products/nessus/nessus-essentials) and 15 to 30 minutes to download its plugins.
+VulnShop also has a second customer, `bob@example.com` / `password123`, and an admin, `admin@vulnshop.local` / `admin123`. The first time you sign in to DVWA, click **Create / Reset Database** and sign in again. Nessus needs a free [activation code](https://www.tenable.com/products/nessus/nessus-essentials) and 15 to 30 minutes to download its plugins.
 
 ## Your challenge
 
@@ -59,7 +59,7 @@ VulnShop has **ten planted weaknesses**. Find them in this order:
 1. Scan the VulnShop source code with SonarQube. Write down what it reports.
 2. Scan the running shop with ZAP. Write down what it reports.
 3. Put the two lists side by side. What did only one tool find?
-4. Sign in as Alice and test by hand. **One of the ten gets past every scanner here.** Can you find it, and explain why a tool can't?
+4. Sign in as Alice and test by hand. **Five of the ten got past both SonarQube and ZAP in a test run.** One of them shows you another customer's details. Can you find it, and explain why a tool can't?
 
 When you have your own list, **[compare it with the full results on the lab page](https://sarathg.me/pandora.html?utm_source=github&utm_medium=referral&utm_campaign=readme-pandora#matrix)**. The same page walks through each scan step by step.
 
