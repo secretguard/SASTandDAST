@@ -148,7 +148,7 @@ services:
       - "${DVWA_PORT:-8888}:80"
     restart: unless-stopped
     healthcheck:
-      test: ["CMD-SHELL", "curl -sf http://localhost/dvwa/login.php | grep -q 'Login' || exit 1"]
+      test: ["CMD-SHELL", "curl -sf http://localhost/login.php | grep -q 'Login' || exit 1"]
       interval: 15s
       timeout: 5s
       retries: 10
