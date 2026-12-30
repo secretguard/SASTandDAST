@@ -12,7 +12,6 @@
             <td>{{ $order->created_at->format('d M Y') }}</td>
             <td>₹{{ number_format($order->total, 2) }}</td>
             <td><span class="tag tag-warning">{{ $order->status }}</span></td>
-            {{-- VULNERABILITY: Order ID visible in URL — IDOR if server has no ownership check --}}
             <td><a href="/order/{{ $order->id }}" class="btn" style="padding:5px 12px;font-size:.85em;">View</a></td>
         </tr>
         @endforeach

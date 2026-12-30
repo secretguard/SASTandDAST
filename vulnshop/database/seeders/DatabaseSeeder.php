@@ -48,7 +48,6 @@ class DatabaseSeeder extends Seeder
             Product::create($p);
         }
 
-        // Alice's order (used as IDOR target: users should only see their own orders)
         $order1 = Order::create([
             'user_id'          => $alice->id,
             'shipping_name'    => 'Alice Johnson',
@@ -61,7 +60,6 @@ class DatabaseSeeder extends Seeder
         OrderItem::create(['order_id' => $order1->id, 'product_id' => 4, 'quantity' => 1, 'price' => 1999.00]);
         OrderItem::create(['order_id' => $order1->id, 'product_id' => 6, 'quantity' => 1, 'price' => 8499.00]);
 
-        // Bob's order (cross-user IDOR target)
         $order2 = Order::create([
             'user_id'          => $bob->id,
             'shipping_name'    => 'Bob Smith',

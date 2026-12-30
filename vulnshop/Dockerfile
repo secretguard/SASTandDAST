@@ -44,7 +44,7 @@ COPY resources/ /app/resources/
 COPY routes/    /app/routes/
 COPY .env       /app/.env
 
-# ── Upload directory for insecure file upload vulnerability ───────────────────
+# ── Upload directory for avatars ───────────────────
 RUN mkdir -p /app/public/uploads/avatars \
     && chmod -R 777 /app/public/uploads
 

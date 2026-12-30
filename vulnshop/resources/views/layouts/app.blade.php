@@ -58,7 +58,6 @@
     @yield('content')
 </div>
 
-{{-- VULNERABILITY: Server version info exposed in footer (CWE-200) --}}
 <footer>
     VulnShop v1.0 &nbsp;|&nbsp; Laravel {{ app()->version() }} &nbsp;|&nbsp; PHP {{ phpversion() }}
     &nbsp;|&nbsp; {{ $_SERVER['SERVER_SOFTWARE'] ?? 'Unknown' }}

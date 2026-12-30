@@ -6,8 +6,6 @@ use Illuminate\Http\Request;
 
 class ReviewController extends Controller
 {
-    // VULNERABILITY: No input sanitisation — comment stored raw and rendered unescaped
-    //                Leads to Stored XSS (CWE-79 / OWASP A03:2021)
     public function store(Request $request, $productId)
     {
         $userId = session('user_id');

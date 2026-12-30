@@ -1,10 +1,32 @@
-# AppSec SAST & DAST Lab
+<div align="center">
 
-> **Author:** Sarath G — [www.sarathg.me](https://www.sarathg.me)
+# Pandora: a SAST and DAST lab
 
----
+**Scan a deliberately vulnerable online shop, then work out which findings are real.**
 
-## Quick Start
+One script sets up SonarQube, OWASP ZAP, Nessus and two vulnerable apps on your own machine. Free, with no sign-up.
+
+[![Docker Compose](https://img.shields.io/badge/docker-compose-2496ED?logo=docker&logoColor=white)](#quick-start)
+[![Step-by-step guide](https://img.shields.io/badge/guide-step%20by%20step-dc2626)](https://sarathg.me/pandora.html?utm_source=github&utm_medium=referral&utm_campaign=readme-pandora)
+[![More free labs](https://img.shields.io/badge/more-free%20security%20labs-black)](https://labs.sarathg.me/?utm_source=github&utm_medium=referral&utm_campaign=readme-pandora)
+
+[Quick start](#quick-start) · [Your challenge](#your-challenge) · [Step-by-step guide](https://sarathg.me/pandora.html?utm_source=github&utm_medium=referral&utm_campaign=readme-pandora) · [Troubleshooting](#troubleshooting)
+
+</div>
+
+> [!WARNING]
+> DVWA and VulnShop are vulnerable on purpose, and every login here is public. The ports are open to other devices on your network, so use a machine and network you trust, never a public server.
+
+## What you will be able to do
+
+- **Run a static scan (SAST)** with SonarQube and find weak code before it runs.
+- **Run a dynamic scan (DAST)** with OWASP ZAP and Nessus against a live app.
+- **Compare the two** and explain why each one misses things the other finds.
+- **Separate real findings from noise**, which is most of the job in application security.
+
+## Quick start
+
+You need Ubuntu 22.04 or another Debian-based Linux, 6 GB of RAM (8 GB is better), 20 GB of free disk and an internet connection.
 
 ```bash
 git clone https://github.com/secretguard/SASTandDAST.git
@@ -12,201 +34,84 @@ cd SASTandDAST
 sudo bash student-setup.sh
 ```
 
-The script installs Docker (if needed), tunes the kernel for SonarQube, and starts all containers.
-First run downloads ~2 GB of images and builds VulnShop — allow 5–10 minutes.
+Run it with `sudo` from your own account, not while signed in as root. The script installs Docker if you need it, adjusts one kernel setting for SonarQube, and starts everything. The first run downloads about 2 GB.
 
----
-
-## Day-to-Day Usage
-
-| Action | Command |
-|--------|---------|
-| Start lab | `docker compose up -d` |
-| Stop lab | `docker compose down` |
-| Check health | `bash healthcheck.sh` |
-| Full reset (deletes all data) | `docker compose down -v && docker compose up -d` |
+Then check that it is all up. SonarQube can take 2 to 3 minutes to start.
 
 ```bash
-# Start everything
-docker compose up -d
-
-# Stop everything (data is preserved in Docker volumes)
-docker compose down
-
-# Start or stop a single service
-docker compose up -d sonarqube
-docker compose stop sonarqube
-
-# Restart a single service
-docker compose restart sonarqube
-
-# View live logs for a service
-docker compose logs -f vulnshop
-
-# Check health of all services
 bash healthcheck.sh
-
-# Full reset — wipes all data and starts fresh
-docker compose down -v && docker compose up -d
 ```
 
-> **Note:** Data (SonarQube projects, scan results, DVWA state) persists across start/stop cycles.
-> Only `docker compose down -v` (the `-v` flag) deletes volumes and resets everything to a clean state.
+| Service | What it is | Address | Sign in |
+|---|---|---|---|
+| SonarQube | Static scanner | http://localhost:9000 | `admin` / `admin`, then set a new password |
+| OWASP ZAP | Dynamic scanner | http://localhost:8090, or the ZAP desktop app | API key `lab-api-key-2024` |
+| Nessus | Infrastructure scanner | https://localhost:8834 | `admin` / `admin123` if asked |
+| DVWA | Vulnerable app | http://localhost:8888 | `admin` / `password` |
+| VulnShop | Vulnerable online shop | http://localhost:4040 | `alice@example.com` / `password123` |
 
----
+VulnShop also has a second customer, `bob@example.com` / `password123`, and an admin, `admin@vulnshop.local` / `admin123`. Nessus needs a free [activation code](https://www.tenable.com/products/nessus/nessus-essentials) and 15 to 30 minutes to download its plugins.
 
-## Requirements
+## Your challenge
 
-| Item | Minimum |
-|------|---------|
-| OS | Ubuntu 22.04 LTS (or any Debian-based distro) |
-| RAM | 6 GB (8 GB recommended — SonarQube needs ~3 GB) |
-| Disk | 20 GB free |
-| Run as | Your own user via `sudo` — not directly as root |
-| Internet | Required on first run to pull images |
+VulnShop has **ten planted weaknesses**. Find them in this order:
 
----
+1. Scan the VulnShop source code with SonarQube. Write down what it reports.
+2. Scan the running shop with ZAP. Write down what it reports.
+3. Put the two lists side by side. What did only one tool find?
+4. Sign in as Alice and test by hand. **One of the ten gets past every scanner here.** Can you find it, and explain why a tool can't?
 
-## Access URLs
+When you have your own list, **[compare it with the full results on the lab page](https://sarathg.me/pandora.html?utm_source=github&utm_medium=referral&utm_campaign=readme-pandora#matrix)**. The same page walks through each scan step by step.
 
-| Service | URL | Credentials |
-|---------|-----|-------------|
-| SonarQube (SAST) | `http://localhost:9000` | `admin` / `admin` |
-| OWASP ZAP API | `http://localhost:8090` or search for `zaproxy` in apps or in CLI | API key: `lab-api-key-2024` |
-| Nessus | `https://localhost:8834` | Setup in browser (If login is asked enter `admin` / `admin123`) |
-| DVWA | `http://localhost:8888` | `admin` / `password` |
-| VulnShop | `http://localhost:4040` | `admin@vulnshop.local` / `admin123` |
-
----
-
-## First-Time Steps After Setup
-
-### SonarQube
-1. Open `http://<YOUR-IP>:9000` — may take 2–3 min to fully start
-2. Login: `admin` / `admin` — change password when prompted
-3. To scan a project: `docker compose run --rm sonar-scanner`
-
-### Nessus
-1. Open `https://localhost:8834` and accept the self-signed certificate
-2. Log in with `admin` / `admin123`
-3. If you skipped the activation code during setup, Nessus starts as an **unregistered server** — activate it as follows:
-   - Click the **gear icon** (top-right) → **Settings** → **Overview**
-   - Enter your free activation code in the **Activation Code** field
-   - Get a free code from [tenable.com/products/nessus/nessus-essentials](https://www.tenable.com/products/nessus/nessus-essentials) — they email it instantly
-4. Wait **15–30 min** for plugin download to complete (progress bar shown on dashboard)
-
-### DVWA
-- Navigate to `http://localhost:8888` — the database is set up automatically
-- Login: `admin` / `password`
-
-### VulnShop
-- Navigate to `http://localhost:4040` — the database is migrated and seeded automatically
-- Login: `admin@vulnshop.local` / `admin123`
-
----
-
-## Container Management
-
-```bash
-# Check all service status
-bash healthcheck.sh
-
-# View logs for a specific service
-docker compose logs -f sonarqube
-docker compose logs -f vulnshop
-
-# Restart a single service
-docker compose restart sonarqube
-
-# Auto-restart failing containers
-bash healthcheck.sh --fix
-
-# Stop everything
-docker compose down
-
-# Stop and delete all data (full reset)
-docker compose down -v
-
-# Rebuild VulnShop after source changes
-docker compose up -d --build vulnshop
-```
-
----
-
-## Scanning with SonarScanner
-
-Run a scan against any directory from your host machine:
+To start the static scan, create a token in SonarQube (My Account → Security → Generate Token), then run this from the `SASTandDAST` folder:
 
 ```bash
 docker run --rm \
-  --network sastanddast-main_default \
-  -v "$(pwd):/usr/src" \
+  --network sastanddast_default \
+  -v "$(pwd)/vulnshop:/usr/src" \
   sonarsource/sonar-scanner-cli \
-  -Dsonar.projectKey=my-project \
+  -Dsonar.projectKey=vulnshop \
   -Dsonar.sources=/usr/src \
   -Dsonar.host.url=http://sonarqube:9000 \
   -Dsonar.token=<your-token>
 ```
 
-Generate a token at: SonarQube → My Account → Security → Generate Token
+If you downloaded the ZIP instead of cloning, the network is `sastanddast-main_default`.
 
----
+## Manage the lab
 
-## Architecture
-
-```
-docker compose up -d
-        │
-        ├─ sonar-db      (PostgreSQL 15)
-        ├─ sonarqube     (SonarQube Community) ── :9000
-        ├─ zap           (OWASP ZAP daemon)    ── :8090
-        ├─ nessus        (Nessus Essentials)   ── :8834
-        ├─ dvwa-db       (MariaDB 10)
-        ├─ dvwa          (DVWA)                ── :8888
-        ├─ vulnshop-db   (MariaDB 10)
-        └─ vulnshop      (Laravel app)         ── :4040
-```
-
----
-
-## VulnShop — Intentional Vulnerabilities
-
-| # | Vulnerability | Location | OWASP | CWE |
-|---|---------------|----------|-------|-----|
-| 1 | SQL Injection | `GET /products/search?q=` | A03:2021 | CWE-89 |
-| 2 | Stored XSS | Product reviews (`{!! $review->comment !!}`) | A03:2021 | CWE-79 |
-| 3 | IDOR | `GET /order/{id}` — no ownership check | A01:2021 | CWE-639 |
-| 4 | CSRF | `POST /change-password` — excluded from CSRF middleware | A01:2021 | CWE-352 |
-| 5 | Weak Crypto (MD5) | `User::setPasswordAttribute()` | A02:2021 | CWE-328 |
-| 6 | Hardcoded Credentials | `.env` committed to git | A07:2021 | CWE-798 |
-| 7 | Debug Mode | `APP_DEBUG=true` in production | A05:2021 | CWE-215 |
-| 8 | Insecure File Upload | `POST /profile/upload-avatar` — no type check | A04:2021 | CWE-434 |
-| 9 | No Rate Limiting | `POST /login` | A07:2021 | CWE-307 |
-| 10 | Info Disclosure | `GET /debug-info`, footer version string, `ServerSignature On` | A05:2021 | CWE-200 |
-
----
+| Action | Command |
+|---|---|
+| Start | `docker compose up -d` |
+| Stop, and keep your data | `docker compose down` |
+| Check health | `bash healthcheck.sh` |
+| Restart anything unhealthy | `bash healthcheck.sh --fix` |
+| See one service's logs | `docker compose logs -f vulnshop` |
+| Rebuild VulnShop after changing its code | `docker compose up -d --build vulnshop` |
+| Delete everything and start again | `docker compose down -v && docker compose up -d` |
 
 ## Troubleshooting
 
-| Issue | Fix |
-|-------|-----|
-| SonarQube shows 503 | Wait 2–3 min — Elasticsearch takes time to start |
-| SonarQube keeps restarting | Check `vm.max_map_count`: `sysctl vm.max_map_count` — should be ≥ 524288. Run `sudo bash student-setup.sh` to fix. |
-| VulnShop not loading | `docker compose logs vulnshop` — usually waiting for DB on first start |
-| DVWA login fails | `docker compose restart dvwa` — the DB may not have been ready |
-| Nessus 503 / blank | Normal during plugin download — check `docker compose logs nessus` |
-| Port already in use | Edit `.env` to change port numbers, then `docker compose up -d` |
-| Want fresh data | `docker compose down -v && docker compose up -d` (deletes all volumes) |
+| Problem | Fix |
+|---|---|
+| SonarQube shows 503 | Wait 2 to 3 minutes while it starts |
+| SonarQube keeps restarting | Run `sysctl vm.max_map_count`. It should be at least 524288. Run `sudo bash student-setup.sh` to set it. |
+| VulnShop does not load | It is usually waiting for its database. Check `docker compose logs vulnshop`. |
+| DVWA sign-in fails | Run `docker compose restart dvwa` |
+| Nessus is blank or shows 503 | Normal while plugins download. Check `docker compose logs nessus`. |
+| A port is already in use | Change the port in `.env`, then run `docker compose up -d` |
 
----
+## Where to go next
 
-## Credential Reference
+- **Learn to test APIs:** [free API security lab](https://sarathg.me/shopeasy.html?utm_source=github&utm_medium=referral&utm_campaign=readme-pandora)
+- **Learn to write findings up:** [a sample finding, reviewed and corrected](https://sarathg.me/sample-review/?utm_source=github&utm_medium=referral&utm_campaign=readme-pandora)
+- **Moving into AppSec from development or QA:** [a practical guide](https://sarathg.me/blog/developer-qa-to-appsec.html?utm_source=github&utm_medium=referral&utm_campaign=readme-pandora)
+- **Want your work reviewed 1:1?** See the [12-week web application security programme](https://sarathg.me/programme/?utm_source=github&utm_medium=referral&utm_campaign=readme-pandora)
 
-| Service | Username | Password |
-|---------|----------|----------|
-| SonarQube | `admin` | `admin` (change on first login) |
-| DVWA | `admin` | `password` |
-| VulnShop admin | `admin@vulnshop.local` | `admin123` |
-| VulnShop user 1 | `alice@example.com` | `password123` |
-| VulnShop user 2 | `bob@example.com` | `password123` |
-| ZAP API key | — | `lab-api-key-2024` |
+Test only this lab, or systems you have written permission to test.
+
+## Author
+
+Built by [Sarath G](https://sarathg.me/?utm_source=github&utm_medium=referral&utm_campaign=readme-pandora), application security consultant and trainer. Stuck, or not sure what to learn next? [Book a free 15-minute call](https://meet.sarathg.me/?type=scoping&focus=1&utm_source=github&utm_medium=referral&utm_campaign=readme-pandora).
+
+Found a bug? [Open an issue](https://github.com/secretguard/SASTandDAST/issues).
