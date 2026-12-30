@@ -13,12 +13,10 @@ class ProductController extends Controller
         return view('products.index', compact('products'));
     }
 
-    // VULNERABILITY: SQL Injection via string concatenation in raw query (CWE-89 / OWASP A03:2021)
     public function search(Request $request)
     {
         $query = $request->input('q', '');
 
-        // VULNERABLE — do not fix: direct user input interpolated into SQL
         $products = DB::select(
             "SELECT * FROM products WHERE name LIKE '%" . $query . "%' OR description LIKE '%" . $query . "%'"
         );

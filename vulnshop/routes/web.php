@@ -11,29 +11,27 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', fn() => redirect('/products'));
 
 Route::get('/login',    [AuthController::class, 'showLogin']);
-Route::post('/login',   [AuthController::class, 'login']);          // VULN: no rate limit
+Route::post('/login',   [AuthController::class, 'login']);
 Route::get('/register', [AuthController::class, 'showRegister']);
 Route::post('/register',[AuthController::class, 'register']);
 Route::get('/logout',   [AuthController::class, 'logout']);
 
 // ── Products (public) ─────────────────────────────────────────────────────────
 Route::get('/products',        [ProductController::class, 'index']);
-Route::get('/products/search', [ProductController::class, 'search']);   // VULN: SQLi
+Route::get('/products/search', [ProductController::class, 'search']);
 Route::get('/products/{id}',   [ProductController::class, 'show']);
 
-// ── Authenticated (no auth middleware — missing access control is intentional) ─
-Route::post('/products/{id}/review', [ReviewController::class, 'store']);  // VULN: Stored XSS
+// ── Authenticated ─
+Route::post('/products/{id}/review', [ReviewController::class, 'store']);
 Route::get('/dashboard',             [DashboardController::class, 'index']);
 Route::get('/orders',                [OrderController::class, 'index']);
-Route::get('/order/{id}',            [OrderController::class, 'show']);    // VULN: IDOR
-Route::post('/checkout',             [OrderController::class, 'checkout']); // VULN: price manipulation + no CSRF
+Route::get('/order/{id}',            [OrderController::class, 'show']);
+Route::post('/checkout',             [OrderController::class, 'checkout']);
 Route::get('/profile',               [ProfileController::class, 'show']);
-Route::post('/profile/upload-avatar',[ProfileController::class, 'uploadAvatar']); // VULN: insecure upload
+Route::post('/profile/upload-avatar',[ProfileController::class, 'uploadAvatar']);
 Route::get('/change-password',       [AuthController::class, 'showChangePassword']);
-Route::post('/change-password',      [AuthController::class, 'changePassword']); // VULN: no CSRF
+Route::post('/change-password',      [AuthController::class, 'changePassword']);
 
-// ── VULNERABILITY: Sensitive debug information exposed via API endpoint ────────
-// OWASP A05:2021 — Security Misconfiguration | CWE-200
 Route::get('/debug-info', function () {
     return response()->json([
         'php_version'     => phpversion(),

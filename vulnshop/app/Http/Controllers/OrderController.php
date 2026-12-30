@@ -16,14 +16,12 @@ class OrderController extends Controller
         return view('orders.index', compact('orders'));
     }
 
-    // VULNERABILITY: IDOR — no ownership check, any user can view any order by ID (CWE-639 / OWASP A01:2021)
     public function show($id)
     {
         $order = Order::with('items.product')->findOrFail($id);
         return view('orders.show', compact('order'));
     }
 
-    // VULNERABILITY: Price manipulation — total and item prices taken from client request (CWE-602)
     public function checkout(Request $request)
     {
         $userId = session('user_id');
@@ -34,7 +32,7 @@ class OrderController extends Controller
             'shipping_name'    => $request->input('shipping_name'),
             'shipping_address' => $request->input('shipping_address'),
             'phone'            => $request->input('phone'),
-            'total'            => $request->input('total'),   // VULNERABLE: client-submitted total
+            'total'            => $request->input('total'),
             'status'           => 'pending',
         ]);
 
@@ -43,7 +41,7 @@ class OrderController extends Controller
                 'order_id'   => $order->id,
                 'product_id' => $item['product_id'],
                 'quantity'   => $item['quantity'],
-                'price'      => $item['price'],               // VULNERABLE: client-submitted price
+                'price'      => $item['price'],
             ]);
         }
 

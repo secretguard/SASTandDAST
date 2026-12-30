@@ -15,8 +15,6 @@ class ProfileController extends Controller
         return view('profile.show', compact('user'));
     }
 
-    // VULNERABILITY: Insecure file upload — no type validation, uses original filename,
-    //                stores in public directory, allows PHP webshell upload (CWE-434 / OWASP A04:2021)
     public function uploadAvatar(Request $request)
     {
         $userId = session('user_id');
@@ -24,8 +22,8 @@ class ProfileController extends Controller
 
         if ($request->hasFile('avatar')) {
             $file     = $request->file('avatar');
-            $filename = $file->getClientOriginalName();                  // VULNERABLE: no sanitisation
-            $file->move(public_path('uploads/avatars'), $filename);      // VULNERABLE: no type check
+            $filename = $file->getClientOriginalName();
+            $file->move(public_path('uploads/avatars'), $filename);
 
             $user = User::find($userId);
             $user->avatar = '/uploads/avatars/' . $filename;

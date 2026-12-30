@@ -12,7 +12,6 @@
         @csrf
         <input type="hidden" name="items[0][product_id]" value="{{ $product->id }}">
         <input type="hidden" name="items[0][quantity]"   value="1">
-        {{-- VULNERABILITY: Price sent from client — can be manipulated (CWE-602) --}}
         <input type="hidden" name="items[0][price]"      value="{{ $product->price }}">
         <input type="hidden" name="total"                value="{{ $product->price }}">
         <input type="text"   name="shipping_name"    placeholder="Your Name"         required>
@@ -32,7 +31,6 @@
         <strong>{{ $review->user->name ?? 'Anonymous' }}</strong>
         <span style="color:#e94560;">★ {{ $review->rating }}/5</span>
         <span style="color:#888;font-size:.85em;">{{ $review->created_at->diffForHumans() }}</span>
-        {{-- VULNERABILITY: Stored XSS — comment rendered without escaping (CWE-79) --}}
         <p style="margin-top:5px;">{!! $review->comment !!}</p>
     </div>
     @endforeach

@@ -8,7 +8,6 @@ class User extends Authenticatable
     protected $fillable = ['name', 'email', 'password', 'role', 'avatar'];
     protected $hidden   = ['password'];
 
-    // VULNERABILITY: MD5 used instead of bcrypt (CWE-328)
     public function setPasswordAttribute($value)
     {
         $this->attributes['password'] = md5($value);

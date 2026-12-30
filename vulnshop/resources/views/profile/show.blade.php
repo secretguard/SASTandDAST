@@ -12,7 +12,6 @@
     <p><strong>Joined:</strong> {{ $user->created_at->format('d M Y') }}</p>
     <br>
     <h4>Upload Avatar</h4>
-    {{-- VULNERABILITY: Accepts any file type — PHP webshell upload possible (CWE-434) --}}
     <form method="POST" action="/profile/upload-avatar" enctype="multipart/form-data">
         @csrf
         <input type="file" name="avatar" required>
