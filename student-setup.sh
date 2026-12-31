@@ -10,9 +10,12 @@
 #   1. Installs Docker + Docker Compose (if not present)
 #   2. Installs ZAP GUI (zaproxy) via apt or snap
 #   3. Sets vm.max_map_count for SonarQube / Elasticsearch
-#   4. Creates .env from .env.example (asks for Nessus activation code)
-#   5. Runs `docker compose up -d --build`
+#   4. Creates .env from .env.example
+#   5. Starts VulnShop, SonarQube and ZAP with `docker compose up -d --build`
 #   6. Runs healthcheck --fix to verify and auto-recover any failing containers
+#
+# DVWA and Nessus are optional. Add them afterwards with
+# `docker compose up -d dvwa` or `docker compose up -d nessus`.
 ###############################################################################
 
 set -uo pipefail
@@ -66,25 +69,40 @@ fi
 ###############################################################################
 # STEP 1 — Install Docker
 ###############################################################################
-step "1/4" "Docker"
+step "1/6" "Docker"
 
 install_docker() {
   echo "  Installing Docker CE..."
   export DEBIAN_FRONTEND=noninteractive
   apt-get update -qq
-  apt-get install -y -qq ca-certificates curl gnupg lsb-release
+  apt-get install -y -qq ca-certificates curl
 
-  install -m 0755 -d /etc/apt/keyrings
-  curl -fsSL https://download.docker.com/linux/ubuntu/gpg \
-    | gpg --dearmor -o /etc/apt/keyrings/docker.gpg 2>/dev/null
-  chmod a+r /etc/apt/keyrings/docker.gpg
+  # Docker publishes packages for Ubuntu and Debian. Their own repositories can
+  # carry an old Compose without the `docker compose` command, so use Docker's.
+  local repo="" codename=""
+  codename=$(. /etc/os-release && echo "${UBUNTU_CODENAME:-}")
+  if [[ -n "$codename" ]]; then
+    repo=ubuntu
+  elif (. /etc/os-release && [[ "$ID" = "debian" ]]); then
+    repo=debian
+    codename=$(. /etc/os-release && echo "${VERSION_CODENAME:-}")
+  fi
 
-  echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.gpg] \
-    https://download.docker.com/linux/ubuntu $(lsb_release -cs) stable" \
-    > /etc/apt/sources.list.d/docker.list
-
-  apt update -qq
-  apt install -y -qq docker.io docker-compose
+  if [[ -n "$repo" ]]; then
+    install -m 0755 -d /etc/apt/keyrings
+    curl -fsSL "https://download.docker.com/linux/$repo/gpg" -o /etc/apt/keyrings/docker.asc \
+      || abort "Could not download Docker's signing key. Check your internet connection."
+    chmod a+r /etc/apt/keyrings/docker.asc
+    echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/$repo $codename stable" \
+      > /etc/apt/sources.list.d/docker.list
+    apt-get update -qq
+    apt-get install -y -qq docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin \
+      || abort "Docker did not install. Follow https://docs.docker.com/engine/install/ and run this script again."
+  else
+    # Kali and other Debian-based systems ship a current Compose themselves
+    apt-get install -y -qq docker.io docker-compose \
+      || abort "Docker did not install. Follow https://docs.docker.com/engine/install/ and run this script again."
+  fi
   systemctl enable --now docker
   ok "Docker installed: $(docker --version)"
 }
@@ -96,7 +114,7 @@ else
 fi
 
 if ! docker compose version &>/dev/null; then
-  abort "docker compose not available. Ensure docker-compose is installed. Run 'sudo apt update && apt install docker-compose'"
+  abort "The 'docker compose' command is missing. Install the Compose plugin: https://docs.docker.com/compose/install/linux/"
 fi
 ok "Docker Compose: $(docker compose version --short)"
 
@@ -110,7 +128,7 @@ fi
 ###############################################################################
 # STEP 2 — ZAP GUI (zaproxy desktop application)
 ###############################################################################
-step "2/5" "ZAP GUI"
+step "2/6" "ZAP GUI"
 
 install_zap_gui() {
   # Try apt first (works on Kali Linux and Debian-based distros with zaproxy in repos)
@@ -130,7 +148,7 @@ install_zap_gui() {
 
   warn "Could not install ZAP GUI automatically."
   warn "Download manually from: https://www.zaproxy.org/download/"
-  warn "(The ZAP daemon for API scanning is still available via Docker on port 8090)"
+  warn "(The ZAP daemon for API scanning is still available via Docker on port 5008)"
   return 1
 }
 
@@ -143,7 +161,7 @@ fi
 ###############################################################################
 # STEP 3 — Kernel tuning (SonarQube / Elasticsearch requirement)
 ###############################################################################
-step "3/5" "Kernel parameters"
+step "3/6" "Kernel parameters"
 
 CURRENT_MAP=$(sysctl -n vm.max_map_count 2>/dev/null || echo 0)
 if [[ "$CURRENT_MAP" -lt 524288 ]]; then
@@ -158,29 +176,12 @@ fi
 ###############################################################################
 # STEP 4 — Environment file
 ###############################################################################
-step "4/5" "Configuration"
+step "4/6" "Configuration"
 
 if [[ ! -f "$SCRIPT_DIR/.env" ]]; then
   cp "$SCRIPT_DIR/.env.example" "$SCRIPT_DIR/.env"
+  chown "$LAB_USER": "$SCRIPT_DIR/.env"
   ok "Created .env from .env.example"
-
-  echo ""
-  echo "  Nessus requires a free activation code from:"
-  echo "  https://www.tenable.com/products/nessus/nessus-essentials"
-  echo ""
-  read -r -p "  Enter your Nessus activation code (or press Enter to skip): " NESSUS_CODE
-  if [[ -n "$NESSUS_CODE" ]]; then
-    sed -i "s/^NESSUS_ACTIVATION_CODE=.*/NESSUS_ACTIVATION_CODE=$NESSUS_CODE/" "$SCRIPT_DIR/.env"
-    ok "Nessus activation code saved."
-  else
-    warn "Nessus activation code skipped."
-    warn "Nessus will start as an UNREGISTERED server."
-    warn "To activate it after setup:"
-    warn "  1. Open https://<YOUR-IP>:8834  →  log in with admin / admin123"
-    warn "  2. Click the gear icon (top-right) → Settings → Overview"
-    warn "  3. Enter your free activation code from tenable.com/products/nessus/nessus-essentials"
-    warn "  4. Wait 15-30 min for plugin download to complete"
-  fi
 else
   ok ".env already exists — skipping creation."
 fi
@@ -188,10 +189,10 @@ fi
 ###############################################################################
 # STEP 5 — Launch containers
 ###############################################################################
-step "5/5" "Starting lab containers"
+step "5/6" "Starting lab containers"
 echo ""
-echo "  This downloads ~2 GB of Docker images on first run."
-echo "  SonarQube image alone is ~600 MB. Please be patient."
+echo "  Starting VulnShop, SonarQube and ZAP."
+echo "  The first run downloads about 3 GB of Docker images. Please be patient."
 echo ""
 
 cd "$SCRIPT_DIR"
@@ -199,7 +200,7 @@ if [[ "$RUNNING_AS_ROOT_DIRECTLY" = true ]]; then
   docker compose up -d --build
 else
   sudo -u "$LAB_USER" docker compose up -d --build
-fi
+fi || abort "The lab did not start. Read the message above, then run: docker compose up -d --build"
 
 # ── Give containers a moment to register before the health check ──────────────
 echo ""
