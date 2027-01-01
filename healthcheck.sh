@@ -1,6 +1,6 @@
 #!/bin/bash
 ###############################################################################
-# SASTandDAST Lab — Health Check (Docker Edition)
+# Pandora Lab — Health Check (Docker Edition)
 # Author: Sarath G | www.sarathg.me
 #
 # Usage:
@@ -64,7 +64,7 @@ exists() { docker container inspect "$1" &>/dev/null; }
 
 echo ""
 echo -e "${BOLD}╔══════════════════════════════════════════════════════════════╗${NC}"
-echo -e "${BOLD}║   SASTandDAST Lab — Health Check                            ║${NC}"
+echo -e "${BOLD}║   Pandora Lab — Health Check                                ║${NC}"
 echo -e "${BOLD}║   Sarath G | www.sarathg.me                                 ║${NC}"
 echo -e "${BOLD}╚══════════════════════════════════════════════════════════════╝${NC}"
 echo ""

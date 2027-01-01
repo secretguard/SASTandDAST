@@ -1,6 +1,6 @@
 #!/bin/bash
 ###############################################################################
-# SASTandDAST Lab — Student Setup (Docker Edition)
+# Pandora Lab — Student Setup (Docker Edition)
 # Author: Sarath G | www.sarathg.me
 #
 # Usage:  sudo bash student-setup.sh   ← as a regular user via sudo
