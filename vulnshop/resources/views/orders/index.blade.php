@@ -1,23 +1,28 @@
 @extends('layouts.app')
 @section('title','My Orders')
 @section('content')
-<h2>My Orders</h2><br>
-@if(count($orders) > 0)
-<div class="card">
-    <table>
-        <tr><th>Order #</th><th>Date</th><th>Total</th><th>Status</th><th>Action</th></tr>
-        @foreach($orders as $order)
-        <tr>
-            <td>#{{ $order->id }}</td>
-            <td>{{ $order->created_at->format('d M Y') }}</td>
-            <td>₹{{ number_format($order->total, 2) }}</td>
-            <td><span class="tag tag-warning">{{ $order->status }}</span></td>
-            <td><a href="/order/{{ $order->id }}" class="btn" style="padding:5px 12px;font-size:.85em;">View</a></td>
-        </tr>
-        @endforeach
-    </table>
+<div class="account">
+    @include('partials.account')
+    <div>
+        <h1 style="margin-bottom:20px">My Orders</h1>
+        <div class="card">
+        @if(count($orders) > 0)
+        <table>
+            <tr><th>Order</th><th class="hide-s">Date</th><th>Status</th><th class="num">Total</th><th></th></tr>
+            @foreach($orders as $order)
+            <tr>
+                <td>#{{ $order->id }}</td>
+                <td class="hide-s">{{ $order->created_at->format('d M Y') }}</td>
+                <td><span class="tag {{ $order->status }}">{{ $order->status }}</span></td>
+                <td class="num">₹{{ number_format($order->total, 2) }}</td>
+                <td class="num"><a href="/order/{{ $order->id }}">View</a></td>
+            </tr>
+            @endforeach
+        </table>
+        @else
+        <div class="empty"><h2>No orders yet</h2><p>When you buy something, it will show up here.</p><a href="/products" class="btn">Browse products</a></div>
+        @endif
+        </div>
+    </div>
 </div>
-@else
-<div class="card"><p>No orders yet. <a href="/products">Browse products</a></p></div>
-@endif
 @endsection

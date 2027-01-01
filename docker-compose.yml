@@ -1,20 +1,62 @@
-###############################################################################
-# SASTandDAST Lab — Docker Compose
-# Author: Sarath G | www.sarathg.me
+# Pandora: a SAST and DAST lab
 #
-# Usage:
-#   sudo bash student-setup.sh   ← recommended (installs Docker, sets kernel)
-#   docker compose up -d         ← if Docker is already installed
-#   docker compose down          ← stop all containers
-#   docker compose logs -f <svc> ← view service logs
-###############################################################################
+#   docker compose up -d --build     VulnShop, SonarQube and ZAP
+#   docker compose up -d dvwa        add DVWA (optional)
+#   docker compose up -d nessus      add Nessus (optional)
+#   docker compose --profile "*" down    stop everything, keep your data
+#
+# Every port is bound to 127.0.0.1, so only this computer can reach the lab.
+# Keep it that way: the apps are insecure on purpose.
+#
+# The ports stay clear of the ones Burp Suite (8080), Jupyter (8888), ngrok
+# (4040) and similar tools use. Change them in .env if you need to.
+name: sastanddast
 
 services:
+  # The target: VulnShop, a vulnerable online shop. http://localhost:5004
+  vulnshop:
+    build:
+      context: ./vulnshop
+      dockerfile: Dockerfile
+    container_name: vulnshop
+    hostname: vulnshop
+    depends_on:
+      vulnshop-db:
+        condition: service_healthy
+    environment:
+      DB_HOST: vulnshop-db
+      DB_DATABASE: vulnshop
+      DB_USERNAME: vulnshop_user
+      DB_PASSWORD: vulnshop_pass
+    ports:
+      - "127.0.0.1:${VULNSHOP_PORT:-5004}:80"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost/products | grep -qi 'VulnShop' || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
 
-  # ══════════════════════════════════════════════
-  # Lab 1 — SAST: SonarQube + PostgreSQL
-  # URL: http://<ip>:9000  |  admin / admin
-  # ══════════════════════════════════════════════
+  vulnshop-db:
+    image: mariadb:10
+    container_name: vulnshop-db
+    hostname: vulnshop-db
+    environment:
+      MYSQL_ROOT_PASSWORD: vulnshop_root
+      MYSQL_DATABASE: vulnshop
+      MYSQL_USER: vulnshop_user
+      MYSQL_PASSWORD: vulnshop_pass
+    volumes:
+      - vulnshop_db:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  # Static scanner: SonarQube. http://localhost:5007
   sonarqube:
     image: sonarqube:community
     container_name: sonarqube
@@ -26,13 +68,15 @@ services:
       SONAR_JDBC_URL: jdbc:postgresql://sonar-db:5432/sonar
       SONAR_JDBC_USERNAME: sonar
       SONAR_JDBC_PASSWORD: sonar
+      # Lets SonarQube start without raising vm.max_map_count on your computer.
+      # Fine for a small local lab, not for a real server.
+      SONAR_ES_BOOTSTRAP_CHECKS_DISABLE: "true"
     ports:
-      - "${SONARQUBE_PORT:-9000}:9000"
+      - "127.0.0.1:${SONARQUBE_PORT:-5007}:9000"
     volumes:
       - sonarqube_data:/opt/sonarqube/data
       - sonarqube_logs:/opt/sonarqube/logs
       - sonarqube_extensions:/opt/sonarqube/extensions
-    # Required by embedded Elasticsearch
     ulimits:
       nofile:
         soft: 65536
@@ -65,21 +109,32 @@ services:
       retries: 10
     restart: unless-stopped
 
-  # ══════════════════════════════════════════════
-  # Lab 2 — DAST: OWASP ZAP
-  # API: http://<ip>:8090  |  key: lab-api-key-2024
-  # ══════════════════════════════════════════════
+  # Runs one static scan, then exits:  docker compose run --rm -e SONAR_TOKEN=<your-token> scan
+  scan:
+    image: sonarsource/sonar-scanner-cli
+    platform: linux/amd64
+    profiles: ["scan"]
+    environment:
+      SONAR_HOST_URL: http://sonarqube:9000
+      SONAR_TOKEN: ${SONAR_TOKEN:-}
+    command: ["-Dsonar.projectKey=vulnshop", "-Dsonar.sources=/usr/src"]
+    volumes:
+      - ./vulnshop:/usr/src:ro
+
+  # Dynamic scanner: OWASP ZAP. http://localhost:5008
   zap:
     image: zaproxy/zap-stable
     container_name: zap
     hostname: zap
     user: zap
     entrypoint: []
+    # ZAP only answers its API on the port it listens on itself, so the port
+    # inside the container has to match the one on your computer.
     command:
       - zap.sh
       - -daemon
       - -port
-      - "8090"
+      - "${ZAP_PORT:-5008}"
       - -host
       - "0.0.0.0"
       - -config
@@ -93,42 +148,22 @@ services:
       - -config
       - "connection.timeoutInSecs=120"
     ports:
-      - "${ZAP_PORT:-8090}:8090"
+      - "127.0.0.1:${ZAP_PORT:-5008}:${ZAP_PORT:-5008}"
     volumes:
       - zap_data:/zap/wrk
     restart: unless-stopped
     healthcheck:
-      test: ["CMD-SHELL", "curl -sf 'http://localhost:8090/JSON/core/view/version/?apikey=${ZAP_API_KEY:-lab-api-key-2024}' | grep -q version || exit 1"]
+      test: ["CMD-SHELL", "curl -sf 'http://localhost:${ZAP_PORT:-5008}/JSON/core/view/version/?apikey=${ZAP_API_KEY:-lab-api-key-2024}' | grep -q version || exit 1"]
       interval: 20s
       timeout: 5s
       retries: 10
       start_period: 60s
 
-  # ══════════════════════════════════════════════
-  # Lab 2 — DAST: Nessus Essentials
-  # URL: https://<ip>:8834  (activation required)
-  # ══════════════════════════════════════════════
-  nessus:
-    image: tenableofficial/nessus:latest
-    container_name: nessus
-    hostname: nessus
-    ports:
-      - "${NESSUS_PORT:-8834}:8834"
-    environment:
-      USERNAME: ${NESSUS_USERNAME:-admin}
-      PASSWORD: ${NESSUS_PASSWORD:-admin123}
-      ACTIVATION_CODE: ${NESSUS_ACTIVATION_CODE:-}
-    volumes:
-      - nessus_data:/opt/nessus/var/nessus
-    restart: unless-stopped
-
-  # ══════════════════════════════════════════════
-  # Lab 3 — Target: DVWA
-  # URL: http://<ip>:8888/  |  admin / password
-  # ══════════════════════════════════════════════
+  # Optional: DVWA, a second vulnerable app. http://localhost:5006
   dvwa:
     image: ghcr.io/digininja/dvwa:latest
     container_name: dvwa
+    profiles: ["dvwa"]
     hostname: dvwa
     depends_on:
       dvwa-db:
@@ -138,14 +173,9 @@ services:
       DB_USER: dvwa
       DB_PASSWORD: dvwa_pass
       DB_DATABASE: dvwa
-      RECAPTCHA_PRIV_KEY: ""
-      RECAPTCHA_PUB_KEY: ""
-      SECURITY_LEVEL: low
-      PHPIDS_ENABLED: "0"
-      PHP_DISPLAY_ERRORS: "1"
-      CREATE_DB: "true"
+      DEFAULT_SECURITY_LEVEL: low
     ports:
-      - "${DVWA_PORT:-8888}:80"
+      - "127.0.0.1:${DVWA_PORT:-5006}:80"
     restart: unless-stopped
     healthcheck:
       test: ["CMD-SHELL", "curl -sf http://localhost/login.php | grep -q 'Login' || exit 1"]
@@ -157,6 +187,7 @@ services:
   dvwa-db:
     image: mariadb:10
     container_name: dvwa-db
+    profiles: ["dvwa"]
     hostname: dvwa-db
     environment:
       MYSQL_ROOT_PASSWORD: dvwa_root
@@ -172,50 +203,20 @@ services:
       retries: 10
     restart: unless-stopped
 
-  # ══════════════════════════════════════════════
-  # Lab 3 — Target: VulnShop (custom Laravel app)
-  # URL: http://<ip>:8080  |  admin@vulnshop.local / admin123
-  # ══════════════════════════════════════════════
-  vulnshop:
-    build:
-      context: ./vulnshop
-      dockerfile: Dockerfile
-    container_name: vulnshop
-    hostname: vulnshop
-    depends_on:
-      vulnshop-db:
-        condition: service_healthy
-    environment:
-      DB_HOST: vulnshop-db
-      DB_DATABASE: vulnshop
-      DB_USERNAME: vulnshop_user
-      DB_PASSWORD: vulnshop_pass
+  # Optional: Nessus Essentials, an infrastructure scanner. https://localhost:8834
+  nessus:
+    image: tenableofficial/nessus:latest
+    container_name: nessus
+    profiles: ["nessus"]
+    hostname: nessus
     ports:
-      - "${VULNSHOP_PORT:-4040}:80"
-    restart: unless-stopped
-    healthcheck:
-      test: ["CMD-SHELL", "curl -sf http://localhost/ | grep -qi 'VulnShop' || exit 1"]
-      interval: 15s
-      timeout: 5s
-      retries: 10
-      start_period: 60s
-
-  vulnshop-db:
-    image: mariadb:10
-    container_name: vulnshop-db
-    hostname: vulnshop-db
+      - "127.0.0.1:${NESSUS_PORT:-8834}:8834"
     environment:
-      MYSQL_ROOT_PASSWORD: vulnshop_root
-      MYSQL_DATABASE: vulnshop
-      MYSQL_USER: vulnshop_user
-      MYSQL_PASSWORD: vulnshop_pass
+      USERNAME: ${NESSUS_USERNAME:-admin}
+      PASSWORD: ${NESSUS_PASSWORD:-admin123}
+      ACTIVATION_CODE: ${NESSUS_ACTIVATION_CODE:-}
     volumes:
-      - vulnshop_db:/var/lib/mysql
-    healthcheck:
-      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 --silent"]
-      interval: 10s
-      timeout: 5s
-      retries: 10
+      - nessus_data:/opt/nessus/var/nessus
     restart: unless-stopped
 
 volumes:

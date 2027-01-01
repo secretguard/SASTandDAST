@@ -4,7 +4,8 @@
 # Author: Sarath G | www.sarathg.me
 #
 # Usage:
-#   bash healthcheck.sh          # check all containers
+#   bash healthcheck.sh          # check VulnShop, SonarQube, ZAP, and any
+#                                # optional service you have started
 #   bash healthcheck.sh --fix    # restart unhealthy containers
 #   bash healthcheck.sh --logs   # show recent logs for failing containers
 ###############################################################################
@@ -44,8 +45,22 @@ for arg in "${@:-}"; do
   esac
 done
 
-THIS_IP=$(hostname -I 2>/dev/null | awk '{print $1}')
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+# Read a setting from .env, or use the lab's default
+setting() {
+  local value=""
+  [[ -f "$SCRIPT_DIR/.env" ]] && value=$(sed -n "s/^$1=//p" "$SCRIPT_DIR/.env" | tail -1 | tr -d '\r"')
+  echo "${value:-$2}"
+}
+SHOP_URL="http://localhost:$(setting VULNSHOP_PORT 5004)"
+DVWA_URL="http://localhost:$(setting DVWA_PORT 5006)"
+SONAR_URL="http://localhost:$(setting SONARQUBE_PORT 5007)"
+ZAP_URL="http://localhost:$(setting ZAP_PORT 5008)"
+NESSUS_URL="https://localhost:$(setting NESSUS_PORT 8834)"
+ZAP_KEY=$(setting ZAP_API_KEY lab-api-key-2024)
+
+exists() { docker container inspect "$1" &>/dev/null; }
 
 echo ""
 echo -e "${BOLD}╔══════════════════════════════════════════════════════════════╗${NC}"
@@ -53,7 +68,7 @@ echo -e "${BOLD}║   SASTandDAST Lab — Health Check                          
 echo -e "${BOLD}║   Sarath G | www.sarathg.me                                 ║${NC}"
 echo -e "${BOLD}╚══════════════════════════════════════════════════════════════╝${NC}"
 echo ""
-echo -e "  Mode:  ${BOLD}$MODE${NC}   IP: ${BOLD}$THIS_IP${NC}"
+echo -e "  Mode:  ${BOLD}$MODE${NC}"
 
 ###############################################################################
 # Docker check
@@ -84,7 +99,7 @@ cd "$SCRIPT_DIR"
 RUNNING=$(docker compose ps --services --filter status=running 2>/dev/null | wc -l)
 TOTAL=$(docker compose ps --services 2>/dev/null | wc -l)
 if [[ "$TOTAL" -eq 0 ]]; then
-  warn "No containers found. Run: docker compose up -d"
+  warn "No containers found. Run: docker compose up -d --build"
 else
   info "$RUNNING / $TOTAL services running"
 fi
@@ -99,9 +114,9 @@ check_container() {
   local friendly="${4:-$url}"
 
   local status
-  status=$(docker inspect --format='{{.State.Status}}' "$name" 2>/dev/null || echo "not_found")
+  status=$(docker container inspect --format='{{.State.Status}}' "$name" 2>/dev/null || echo "not_found")
   local health
-  health=$(docker inspect --format='{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' "$name" 2>/dev/null || echo "unknown")
+  health=$(docker container inspect --format='{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' "$name" 2>/dev/null || echo "unknown")
 
   if [[ "$status" = "not_found" ]]; then
     fail "Container $name: not found" "$name"
@@ -123,8 +138,8 @@ check_container() {
   if [[ -z "$url" ]]; then return; fi
 
   local code
-  code=$(curl -sk -o /dev/null -w "%{http_code}" --max-time 8 "$url" 2>/dev/null || echo "0")
-  if [[ "$code" = "0" ]]; then
+  code=$(curl -sk -o /dev/null -w "%{http_code}" --max-time 8 "$url" 2>/dev/null)
+  if [[ "$code" = "000" ]]; then
     warn "$name HTTP: not responding yet (may still be starting)"
   elif [[ -n "$pattern" ]]; then
     local body
@@ -146,55 +161,38 @@ check_container() {
 ###############################################################################
 # Lab checks
 ###############################################################################
-section "LAB 1 — SonarQube (SAST)"
-check_container "sonar-db"  "" "" ""
-check_container "sonarqube" \
-  "http://localhost:9000/api/system/status" \
-  '"status":"UP"' \
-  "http://$THIS_IP:9000"
+section "TARGET: VulnShop"
+check_container "vulnshop-db" "" "" ""
+check_container "vulnshop" "$SHOP_URL/products" "VulnShop" "$SHOP_URL"
 
-sq_status=$(curl -sf --max-time 8 "http://localhost:9000/api/system/status" 2>/dev/null \
-  | python3 -c "import sys,json; print(json.load(sys.stdin).get('status','unknown'))" 2>/dev/null \
-  || echo "unreachable")
-case "$sq_status" in
-  UP)       pass "SonarQube API: UP" ;;
-  STARTING) warn "SonarQube: still starting — wait 2-3 min and re-run this check" ;;
-  *)        warn "SonarQube API: $sq_status" ;;
-esac
-
-section "LAB 2 — ZAP + Nessus (DAST)"
-check_container "zap" \
-  "http://localhost:8090/JSON/core/view/version/?apikey=lab-api-key-2024" \
-  "version" \
-  "http://$THIS_IP:8090"
-
-check_container "nessus" "" "" ""
-nessus_code=$(curl -sk -o /dev/null -w "%{http_code}" --max-time 8 "https://localhost:8834" 2>/dev/null || echo "0")
-if [[ "$nessus_code" =~ ^[23] ]] || [[ "$nessus_code" = "302" ]]; then
-  pass "Nessus HTTPS $nessus_code — https://$THIS_IP:8834"
-elif [[ "$nessus_code" = "0" ]]; then
-  warn "Nessus: not responding yet (plugin download can take 15-30 min on first run)"
+section "STATIC SCANNER: SonarQube"
+if exists sonarqube; then
+  check_container "sonar-db" "" "" ""
+  check_container "sonarqube" "$SONAR_URL/api/system/status" '"status":"UP"' "$SONAR_URL"
 else
-  warn "Nessus HTTP $nessus_code"
+  info "Not started. Add it with: docker compose up -d sonarqube"
 fi
 
-section "LAB 3 — DVWA + VulnShop (Targets)"
-check_container "dvwa-db"     "" "" ""
-check_container "dvwa" \
-  "http://localhost:8888/login.php" \
-  "Login" \
-  "http://$THIS_IP:8888/"
-check_container "vulnshop-db" "" "" ""
-check_container "vulnshop" \
-  "http://localhost:4040" \
-  "VulnShop" \
-  "http://$THIS_IP:4040"
+section "DYNAMIC SCANNER: ZAP"
+if exists zap; then
+  check_container "zap" "$ZAP_URL/JSON/core/view/version/?apikey=$ZAP_KEY" "version" "$ZAP_URL"
+else
+  info "Not started. Add it with: docker compose up -d zap"
+fi
 
-section "KERNEL"
-cur_map=$(sysctl -n vm.max_map_count 2>/dev/null || echo 0)
-[[ "$cur_map" -ge 524288 ]] \
-  && pass "vm.max_map_count=$cur_map (SonarQube OK)" \
-  || warn "vm.max_map_count=$cur_map — should be ≥524288. Run: sudo bash student-setup.sh"
+section "OPTIONAL: DVWA and Nessus"
+if exists dvwa; then
+  check_container "dvwa-db" "" "" ""
+  check_container "dvwa" "$DVWA_URL/login.php" "Login" "$DVWA_URL"
+else
+  info "DVWA not started. Add it with: docker compose up -d dvwa"
+fi
+if exists nessus; then
+  # Nessus answers with an error page while it downloads plugins (15-30 min)
+  check_container "nessus" "$NESSUS_URL" "" "$NESSUS_URL"
+else
+  info "Nessus not started. Add it with: docker compose up -d nessus"
+fi
 
 ###############################################################################
 # Summary
@@ -209,12 +207,12 @@ echo ""
 if [[ "$FAIL_COUNT" -eq 0 && "$WARN_COUNT" -eq 0 ]]; then
   echo -e "${GREEN}${BOLD}All services healthy!${NC}"
   echo ""
-  echo -e "  SonarQube:  http://$THIS_IP:9000           admin / admin"
-  echo -e "  ZAP API:    http://$THIS_IP:8090           key: lab-api-key-2024"
-  echo -e "  Nessus:     https://$THIS_IP:8834"
-  echo -e "  DVWA:       http://$THIS_IP:8888           admin / password"
-  echo -e "  VulnShop:   http://$THIS_IP:4040           admin@vulnshop.local / admin123"
-elif [[ "$FAIL_COUNT" -gt 0 ]]; then
+  echo -e "  VulnShop:   $SHOP_URL    alice@example.com / password123"
+  exists sonarqube && echo -e "  SonarQube:  $SONAR_URL    admin / admin, unless you changed it"
+  exists zap       && echo -e "  ZAP API:    $ZAP_URL    key: $ZAP_KEY"
+  exists dvwa      && echo -e "  DVWA:       $DVWA_URL    admin / password"
+  exists nessus    && echo -e "  Nessus:     $NESSUS_URL"
+elif [[ "${#FAILED_CONTAINERS[@]}" -gt 0 ]]; then
   echo -e "${YELLOW}${BOLD}Some containers need attention.${NC}"
   echo ""
   case "$MODE" in
@@ -223,7 +221,11 @@ elif [[ "$FAIL_COUNT" -gt 0 ]]; then
       for c in "${FAILED_CONTAINERS[@]}"; do
         [[ -z "$c" ]] && continue
         echo "  Restarting: $c"
-        docker compose restart "$c" 2>/dev/null || true
+        if exists "$c"; then
+          docker compose restart "$c" 2>/dev/null || true
+        else
+          docker compose up -d "$c" || true
+        fi
       done
       echo ""
       echo "  Waiting 15s then re-checking..."
@@ -242,9 +244,11 @@ elif [[ "$FAIL_COUNT" -gt 0 ]]; then
       echo "  • Restart a service:      docker compose restart <name>"
       echo "  • Auto-restart failing:   bash healthcheck.sh --fix"
       echo "  • View logs:              bash healthcheck.sh --logs"
-      echo "  • Full restart:           docker compose down && docker compose up -d"
+      echo "  • Full restart:           docker compose down, then docker compose up -d"
       echo "  • Rebuild VulnShop:       docker compose up -d --build vulnshop"
       ;;
   esac
+else
+  echo -e "${YELLOW}${BOLD}Something is still starting.${NC} Wait 2 to 3 minutes and run this again."
 fi
 echo ""

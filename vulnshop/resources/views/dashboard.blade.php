@@ -1,30 +1,32 @@
 @extends('layouts.app')
-@section('title','Dashboard')
+@section('title','Your account')
 @section('content')
-<h2>Welcome, {{ session('user_name') }}!</h2><br>
-<div class="grid">
-    <div class="card">
-        <h3>Recent Orders</h3><br>
+<div class="account">
+    @include('partials.account')
+    <div>
+        <h1 style="margin-bottom:20px">Hello, {{ session('user_name') }}</h1>
+        <div class="card"><h2 style="margin-bottom:8px">Recent orders</h2>
         @if(count($orders) > 0)
         <table>
-            <tr><th>Order #</th><th>Total</th><th>Status</th></tr>
+            <tr><th>Order</th><th class="hide-s">Date</th><th>Status</th><th class="num">Total</th><th></th></tr>
             @foreach($orders as $order)
             <tr>
-                <td><a href="/order/{{ $order->id }}">#{{ $order->id }}</a></td>
-                <td>₹{{ number_format($order->total, 2) }}</td>
-                <td><span class="tag tag-warning">{{ $order->status }}</span></td>
+                <td>#{{ $order->id }}</td>
+                <td class="hide-s">{{ $order->created_at->format('d M Y') }}</td>
+                <td><span class="tag {{ $order->status }}">{{ $order->status }}</span></td>
+                <td class="num">₹{{ number_format($order->total, 2) }}</td>
+                <td class="num"><a href="/order/{{ $order->id }}">View</a></td>
             </tr>
             @endforeach
         </table>
         @else
-        <p>No orders yet.</p>
+        <div class="empty"><h2>No orders yet</h2><p>When you buy something, it will show up here.</p><a href="/products" class="btn">Browse products</a></div>
         @endif
+        </div>
     </div>
-    <div class="card">
-        <h3>Quick Links</h3><br>
-        <p><a href="/products" class="btn">Browse Products</a></p><br>
-        <p><a href="/profile" class="btn btn-secondary">Edit Profile</a></p><br>
-        <p><a href="/change-password" class="btn btn-secondary">Change Password</a></p>
-    </div>
+</div>
+<div class="head" style="margin-top:48px"><h2>You might like</h2><a href="/products">See all products</a></div>
+<div class="grid">
+    @foreach($products->take(4) as $product) @include('partials.product') @endforeach
 </div>
 @endsection

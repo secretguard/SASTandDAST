@@ -42,6 +42,7 @@ COPY app/       /app/app/
 COPY database/  /app/database/
 COPY resources/ /app/resources/
 COPY routes/    /app/routes/
+COPY public/    /app/public/
 COPY .env       /app/.env
 
 # ── Upload directory for avatars ───────────────────
