@@ -20,7 +20,9 @@ VulnShop runs on your own computer with SonarQube and OWASP ZAP beside it. One c
 
 ## VulnShop, the target
 
-VulnShop is a small online shop built with Laravel 10, PHP 8.1 and MariaDB. Customers register, browse and review products, place orders and edit a profile. It has **ten planted weaknesses**, the kind that turn up in real code reviews, and all of its source code is in [`vulnshop/`](vulnshop) for you to read.
+![VulnShop home page, an online store with a search box, a cart and product categories](docs/images/vulnshop.png)
+
+VulnShop is a small online shop built with Laravel 10, PHP 8.1 and MariaDB. Customers register, browse and review products, fill a cart, place orders and edit a profile. It has **ten planted weaknesses**, the kind that turn up in real code reviews, and all of its source code is in [`vulnshop/`](vulnshop) for you to read.
 
 Sample accounts, products and orders are ready when it starts:
 

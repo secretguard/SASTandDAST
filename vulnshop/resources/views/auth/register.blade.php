@@ -1,17 +1,16 @@
 @extends('layouts.app')
-@section('title','Register')
+@section('title','Create an account')
 @section('content')
-<div class="card" style="max-width:400px;margin:40px auto;">
-    <h2>Register</h2><br>
+<div class="auth"><div class="card">
+    <h1>Create an account</h1>
+    <p class="muted">Save your details and see your orders in one place.</p>
     <form method="POST" action="/register">
         @csrf
-        <label>Name</label>
-        <input type="text" name="name" required>
-        <label>Email</label>
-        <input type="email" name="email" required>
-        <label>Password</label>
-        <input type="password" name="password" required>
-        <button type="submit" class="btn" style="width:100%;">Register</button>
+        <div class="field"><label for="name">Full name</label><input type="text" id="name" name="name" autocomplete="name" required></div>
+        <div class="field"><label for="email">Email</label><input type="email" id="email" name="email" autocomplete="email" required></div>
+        <div class="field"><label for="password">Password</label><input type="password" id="password" name="password" autocomplete="new-password" required></div>
+        <button type="submit" class="btn full">Create account</button>
     </form>
-</div>
+    <p style="margin-top:20px;text-align:center">Already have an account? <a href="/login">Sign in</a></p>
+</div></div>
 @endsection

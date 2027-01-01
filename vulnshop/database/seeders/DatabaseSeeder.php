@@ -53,7 +53,7 @@ class DatabaseSeeder extends Seeder
             'shipping_name'    => 'Alice Johnson',
             'shipping_address' => '123 Tech Street, Bangalore, KA 560001',
             'phone'            => '+91 9876543210',
-            'total'            => 12498.00,
+            'total'            => 15497.00,
             'status'           => 'pending',
         ]);
         OrderItem::create(['order_id' => $order1->id, 'product_id' => 1, 'quantity' => 1, 'price' => 4999.00]);

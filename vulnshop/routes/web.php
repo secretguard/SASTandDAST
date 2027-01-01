@@ -1,4 +1,5 @@
 <?php
+use App\Models\Product;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ReviewController;
@@ -8,7 +9,8 @@ use App\Http\Controllers\DashboardController;
 use Illuminate\Support\Facades\Route;
 
 // ── Public ────────────────────────────────────────────────────────────────────
-Route::get('/', fn() => redirect('/products'));
+Route::get('/', fn() => view('home', ['products' => Product::take(4)->get()]));
+Route::view('/cart', 'cart');
 
 Route::get('/login',    [AuthController::class, 'showLogin']);
 Route::post('/login',   [AuthController::class, 'login']);
