@@ -46,8 +46,8 @@ Use it as a target for scanners, for manual testing or for code review practice.
 You need [Docker](https://docs.docker.com/get-started/get-docker/) with Docker Compose, 6 GB of free RAM and 15 GB of free disk. The first run downloads about 3 GB.
 
 ```bash
-git clone https://github.com/secretguard/SASTandDAST.git
-cd SASTandDAST
+git clone https://github.com/secretguard/pandora.git
+cd pandora
 docker compose up -d --build
 ```
 
@@ -86,7 +86,7 @@ Find VulnShop's ten weaknesses in this order:
 
 When you have your own list, **[compare it with the full results on the lab page](https://sarathg.me/pandora.html?utm_source=github&utm_medium=referral&utm_campaign=readme-pandora#matrix)**. The same page walks through each scan step by step.
 
-To start the static scan, create a token in SonarQube (My Account → Security → Generate Token), then run this from the `SASTandDAST` folder with your token in place of `YOUR_TOKEN`:
+To start the static scan, create a token in SonarQube (My Account → Security → Generate Token), then run this from the `pandora` folder with your token in place of `YOUR_TOKEN`:
 
 ```bash
 docker compose run --rm -e SONAR_TOKEN=YOUR_TOKEN scan
@@ -130,6 +130,7 @@ The `--profile "*"` part makes sure DVWA and Nessus stop too. On Linux or a Mac,
 | VulnShop does not load | It is usually waiting for its database. Check `docker compose logs vulnshop`. |
 | DVWA sign-in fails | Run `docker compose restart dvwa` |
 | Nessus is blank or shows 503 | Normal while plugins download. Check `docker compose logs nessus`. |
+| A container name is already in use | An older copy of the lab is still there. In its folder, run `docker compose --profile "*" down`, then start this one. If you already updated that folder, run `docker rm -f vulnshop vulnshop-db sonarqube sonar-db zap` instead. |
 | A port is already in use | Copy `.env.example` to `.env`, change the port there, then run `docker compose up -d` |
 
 ## Where to go next
@@ -145,6 +146,6 @@ Test only this lab, or systems you have written permission to test.
 
 Built by [Sarath G](https://sarathg.me/?utm_source=github&utm_medium=referral&utm_campaign=readme-pandora), application security consultant and trainer. Stuck, or not sure what to learn next? [Book a free 15-minute call](https://meet.sarathg.me/?type=scoping&focus=1&utm_source=github&utm_medium=referral&utm_campaign=readme-pandora).
 
-Found a bug? [Open an issue](https://github.com/secretguard/SASTandDAST/issues).
+Found a bug? [Open an issue](https://github.com/secretguard/pandora/issues).
 
 VulnShop and the lab files are released under the [MIT License](LICENSE). SonarQube, OWASP ZAP, DVWA and Nessus are separate projects under their own licences.

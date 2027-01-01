@@ -10,7 +10,7 @@
 #
 # The ports stay clear of the ones Burp Suite (8080), Jupyter (8888), ngrok
 # (4040) and similar tools use. Change them in .env if you need to.
-name: sastanddast
+name: pandora
 
 services:
   # The target: VulnShop, a vulnerable online shop. http://localhost:5004
