@@ -121,7 +121,7 @@ services:
     volumes:
       - ./vulnshop:/usr/src:ro
 
-  # Dynamic scanner: OWASP ZAP. http://localhost:5008
+  # Dynamic scanner: ZAP. http://localhost:5008
   zap:
     image: zaproxy/zap-stable
     container_name: zap
