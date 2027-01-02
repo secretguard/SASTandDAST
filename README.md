@@ -4,7 +4,9 @@
 
 **Test VulnShop, a deliberately vulnerable online shop, then work out which scanner findings are real.**
 
-VulnShop runs on your own computer with SonarQube and OWASP ZAP beside it. One command starts all three on Windows, Mac or Linux. Free, with no sign-up.
+VulnShop runs on your own computer with SonarQube and ZAP beside it. One command starts all three on Windows, Mac or Linux. Free, with no sign-up.
+
+VulnShop is listed in the [OWASP Vulnerable Web Applications Directory](https://vwad.owasp.org/app/vulnshop/).
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Docker Compose](https://img.shields.io/badge/docker-compose-2496ED?logo=docker&logoColor=white)](#quick-start)
@@ -37,7 +39,7 @@ Use it as a target for scanners, for manual testing or for code review practice.
 ## What you will be able to do
 
 - **Run a static scan (SAST)** with SonarQube and find weak code before it runs.
-- **Run a dynamic scan (DAST)** with OWASP ZAP against a live app.
+- **Run a dynamic scan (DAST)** with ZAP against a live app.
 - **Compare the two** and explain why each one misses things the other finds.
 - **Separate real findings from noise**, which is most of the job in application security.
 
@@ -57,7 +59,7 @@ The commands are the same in PowerShell, on a Mac and on Linux. SonarQube takes 
 |---|---|---|---|
 | VulnShop | The target | http://localhost:5004 | See the accounts above |
 | SonarQube | Static scanner | http://localhost:5007 | `admin` / `admin`, then set a new password |
-| OWASP ZAP | Dynamic scanner, for scripts | http://localhost:5008 | API key `lab-api-key-2024` |
+| ZAP (formerly OWASP ZAP) | Dynamic scanner, for scripts | http://localhost:5008 | API key `lab-api-key-2024` |
 
 To scan with ZAP's own window, install [ZAP desktop](https://www.zaproxy.org/download/) as well.
 
@@ -148,4 +150,4 @@ Built by [Sarath G](https://sarathg.me/?utm_source=github&utm_medium=referral&ut
 
 Found a bug? [Open an issue](https://github.com/secretguard/pandora/issues).
 
-VulnShop and the lab files are released under the [MIT License](LICENSE). SonarQube, OWASP ZAP, DVWA and Nessus are separate projects under their own licences.
+VulnShop and the lab files are released under the [MIT License](LICENSE). SonarQube, ZAP, DVWA and Nessus are separate projects under their own licences.
